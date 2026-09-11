@@ -9,13 +9,15 @@
         <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-bold text-slate-400">SQL 编辑器</h3>
-            <div class="flex gap-2">
+            <div class="flex items-center gap-2">
+              <span v-if="riskCounts.errors" class="text-xs px-2 py-0.5 rounded-full bg-red-900/60 border border-red-600 text-red-300">⛔ {{ riskCounts.errors }}</span>
+              <span v-if="riskCounts.warnings" class="text-xs px-2 py-0.5 rounded-full bg-orange-900/60 border border-orange-600 text-orange-300">⚠ {{ riskCounts.warnings }}</span>
               <select @change="(e) => { store.sql = SQL_TEMPLATES[+(e.target as HTMLSelectElement).value].sql }" class="text-xs bg-slate-900 border border-slate-600 rounded px-2 py-1 text-slate-300">
                 <option v-for="(t, i) in SQL_TEMPLATES" :key="i" :value="i">{{ t.name }}</option>
               </select>
             </div>
           </div>
-          <textarea v-model="store.sql" rows="12" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm font-mono text-green-400 focus:outline-none focus:border-cyan-500 resize-none"></textarea>
+          <SqlEditor v-model="store.sql" :known-tables="SCHEMA_TABLES.map(t => t.name)" />
           <button @click="store.analyze" class="w-full mt-3 py-2 bg-cyan-600 hover:bg-cyan-500 rounded text-sm font-bold">分析查询</button>
         </div>
         <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
@@ -73,11 +75,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, defineComponent, h } from 'vue'
+import { ref, watch, onMounted, defineComponent, h, computed } from 'vue'
 import { useSQLStore, SQL_TEMPLATES, SCHEMA_TABLES } from './store/sql'
+import SqlEditor from './components/SqlEditor.vue'
+import { detectRisks } from './lib/sqlHighlights'
 
 const store = useSQLStore()
 const erCanvasRef = ref<HTMLCanvasElement | null>(null)
+
+// 与编辑器相同的实时风险检测（防抖），用于标题栏徽标
+const riskSnapshot = ref<ReturnType<typeof detectRisks>>([])
+let riskTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => store.sql, () => {
+  clearTimeout(riskTimer)
+  riskTimer = setTimeout(() => {
+    riskSnapshot.value = detectRisks(store.sql, new Set(SCHEMA_TABLES.map(t => t.name)))
+  }, 250)
+}, { immediate: true })
+const riskCounts = computed(() => ({
+  errors: riskSnapshot.value.filter(r => r.severity === 'error').length,
+  warnings: riskSnapshot.value.filter(r => r.severity === 'warning').length,
+}))
 
 const PlanNode = defineComponent({
   props: { node: Object, depth: Number },

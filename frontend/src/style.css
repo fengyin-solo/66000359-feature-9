@@ -7,3 +7,20 @@ body { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; background: #
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: #1e293b; }
 ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+
+/* Monaco 风险语句整行高亮（分析前实时提示） */
+.monaco-editor .risk-line-error {
+  background: rgba(239, 68, 68, 0.10) !important;
+  border-left: 3px solid #ef4444;
+}
+.monaco-editor .risk-line-warning {
+  background: rgba(249, 115, 22, 0.08) !important;
+  border-left: 3px solid #f97316;
+}
+.monaco-editor .risk-line-info {
+  background: rgba(100, 116, 139, 0.10) !important;
+  border-left: 3px solid #64748b;
+}
+.monaco-editor .view-overlays .current-line {
+  border: none !important;
+}
